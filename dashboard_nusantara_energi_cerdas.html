@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <meta name="description" content="Dashboard publik pemantauan energi surya — prototipe dengan data simulasi.">
+  <title>Energi Surya — Dashboard Monitoring</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7f5;
+      --surface: #fff;
+      --text: #17231d;
+      --muted: #718078;
+      --line: #e6ebe7;
+      --green: #237a52;
+      --green-soft: #e8f4ec;
+      --yellow: #e8ad41;
+      --shadow: 0 8px 28px rgb(22 46 32 / 5%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    button, select { font: inherit; }
+    .shell { max-width: 1160px; margin: auto; padding: 28px clamp(16px, 4vw, 44px) 36px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 30px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--green); font-size: 19px; }
+    h1 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .demo-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; background: var(--green-soft); color: var(--green); border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .demo-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; }
+    h2 { margin: 0; font-size: clamp(22px, 3vw, 29px); letter-spacing: -.04em; }
+    .intro p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    select, .refresh { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); padding: 8px 11px; font-size: 12px; }
+    .refresh { background: var(--green); border-color: var(--green); color: #fff; font-weight: 650; cursor: pointer; }
+    .refresh:hover { background: #1b6543; }
+    :focus-visible { outline: 3px solid #8cc9a4; outline-offset: 2px; }
+    .notice { margin-bottom: 16px; border: 1px solid #f0dfb8; background: #fffaf0; color: #735a2d; border-radius: 10px; padding: 11px 13px; font-size: 12px; line-height: 1.55; }
+    .grid { display: grid; gap: 14px; }
+    .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); padding: 17px; }
+    .metric-label { color: var(--muted); font-size: 11px; }
+    .metric-value { margin: 9px 0 5px; font-size: clamp(23px, 3vw, 30px); letter-spacing: -.045em; font-weight: 700; }
+    .metric-value small { font-size: 13px; font-weight: 550; letter-spacing: 0; }
+    .metric-foot { color: var(--muted); font-size: 11px; }
+    .chart-card { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(220px, .8fr); gap: 14px; margin-bottom: 14px; }
+    .card-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 650; }
+    .chart { display: block; width: 100%; height: 235px; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 9px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--legend-color); }
+    .status-list { display: grid; gap: 18px; }
+    .status-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .status-row span { color: var(--muted); }
+    .status-row strong { font-weight: 650; }
+    .bar { height: 6px; margin-top: 8px; background: #edf1ed; border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: var(--fill); background: var(--green); border-radius: inherit; }
+    .bottom { grid-template-columns: 1fr 1fr; }
+    .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+    .reading { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .reading span { color: var(--muted); }
+    .reading strong { font-weight: 650; white-space: nowrap; }
+    .recommendation { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    footer { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 14px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    @media (max-width: 760px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-card { grid-template-columns: 1fr; }
+      .status-list { grid-template-columns: 1fr 1fr; }
+      .intro { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 480px) {
+      .shell { padding-top: 18px; }
+      header { align-items: flex-start; flex-direction: column; margin-bottom: 24px; }
+      .filters { width: 100%; }
+      .filters select { flex: 1; min-width: 0; }
+      .refresh { width: 100%; }
+      .bottom { grid-template-columns: 1fr; }
+      .status-list { grid-template-columns: 1fr; }
+      .readings { grid-template-columns: 1fr; }
+      .chart { height: 205px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">☀</div>
+        <div><h1>Nusantara Energi Cerdas</h1><div class="subtitle">Pemantauan energi surya</div></div>
+      </div>
+      <div class="demo-badge"><i aria-hidden="true"></i> DEMO · DATA SIMULASI</div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <div><h2 id="page-title">Ringkasan energi</h2><p id="updated">Data simulasi · diperbarui saat halaman dibuka</p></div>
+      <div class="filters" aria-label="Pengaturan tampilan">
+        <label class="sr-only" for="area">Pilih kawasan</label>
+        <select id="area"><option>Kawasan Percontohan</option><option>Kawasan Pendidikan</option><option>Permukiman</option></select>
+        <label class="sr-only" for="period">Pilih periode</label>
+        <select id="period"><option value="today">Hari ini</option><option value="week">7 hari terakhir</option></select>
+        <button class="refresh" id="refresh" type="button">↻ Perbarui data</button>
+      </div>
+    </section>
+
+    <div class="notice"><strong>Transparansi:</strong> Ini adalah prototipe publik dengan data simulasi—belum terhubung ke sensor, inverter, meter PLN, atau server produksi. Angka dan grafik bukan data operasional nyata.</div>
+
+    <section class="grid metrics" aria-label="Indikator energi">
+      <article class="card"><div class="metric-label">Produksi surya</div><div class="metric-value"><span id="pv">428.6</span> <small>kWh</small></div><div class="metric-foot">Energi PV pada periode terpilih</div></article>
+      <article class="card"><div class="metric-label">Konsumsi kawasan</div><div class="metric-value"><span id="load">612.3</span> <small>kWh</small></div><div class="metric-foot">Perkiraan beban teragregasi</div></article>
+      <article class="card"><div class="metric-label">Porsi energi surya</div><div class="metric-value"><span id="solar">54.2</span><small>%</small></div><div class="metric-foot">Kontribusi PV terhadap konsumsi</div></article>
+      <article class="card"><div class="metric-label">Pemakaian langsung PV</div><div class="metric-value"><span id="self">77.5</span><small>%</small></div><div class="metric-foot">Estimasi konsumsi PV di lokasi</div></article>
+    </section>
+
+    <section class="grid chart-card" aria-label="Grafik dan status sistem">
+      <article class="card">
+        <h3 class="card-heading">Produksi &amp; konsumsi <span id="chart-period" class="metric-foot">Hari ini · kW</span></h3>
+        <canvas id="powerChart" class="chart" role="img" aria-label="Grafik simulasi produksi surya dan konsumsi energi selama 24 jam">Grafik simulasi energi.</canvas>
+        <div class="legend" aria-hidden="true"><span><i style="--legend-color:#26845a"></i>Produksi surya</span><span><i style="--legend-color:#e8ad41"></i>Konsumsi</span></div>
+      </article>
+      <article class="card">
+        <h3 class="card-heading">Status sistem <span class="metric-foot">SIMULASI</span></h3>
+        <div class="status-list">
+          <div><div class="status-row"><span>Gateway</span><strong>Demo aktif</strong></div><div class="bar"><i style="--fill:100%"></i></div></div>
+          <div><div class="status-row"><span>Kelengkapan data</span><strong>98%</strong></div><div class="bar"><i style="--fill:98%"></i></div></div>
+          <div><div class="status-row"><span>Kapasitas terpasang</span><strong>250 kWp</strong></div><div class="bar"><i style="--fill:72%"></i></div></div>
+          <div><div class="status-row"><span>Iradiasi</span><strong id="irr">684 W/m²</strong></div><div class="bar"><i id="irr-bar" style="--fill:68%"></i></div></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid bottom" aria-label="Pembacaan sensor dan catatan">
+      <article class="card">
+        <h3 class="card-heading">Pembacaan sensor <span class="metric-foot">nilai demo</span></h3>
+        <div class="readings" aria-live="polite">
+          <div class="reading"><span>Tegangan AC</span><strong id="voltage">229.4 V</strong></div>
+          <div class="reading"><span>Arus AC</span><strong id="current">18.7 A</strong></div>
+          <div class="reading"><span>Daya aktif</span><strong id="power">4.12 kW</strong></div>
+          <div class="reading"><span>Suhu modul</span><strong id="temp">46.2 °C</strong></div>
+        </div>
+      </article>
+      <article class="card">
+        <h3 class="card-heading">Catatan operasional</h3>
+        <p class="recommendation">Informasi pada dashboard ini hanya untuk demonstrasi. Sebelum digunakan untuk keputusan operasional, hubungkan sumber data yang tervalidasi dan tinjau hasilnya bersama operator serta pemilik sistem. Tidak ada kendali perangkat otomatis pada halaman ini.</p>
+      </article>
+    </section>
+
+    <footer>Nusantara Energi Cerdas · Dashboard konseptual · Dapat dipublikasikan sebagai halaman statis. Integrasi data nyata membutuhkan backend, koneksi perangkat yang aman, dan persetujuan pemilik data.</footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const random = (min, max) => min + Math.random() * (max - min);
+    const fmt = (n, digits = 1) => n.toFixed(digits);
+
+    function drawChart() {
+      const canvas = $('powerChart');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const pad = { left: 32, right: 10, top: 10, bottom: 24 };
+      const chartW = width - pad.left - pad.right;
+      const chartH = height - pad.top - pad.bottom;
+      ctx.font = '10px system-ui';
+      ctx.fillStyle = '#718078';
+      ctx.strokeStyle = '#e6ebe7';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + chartH * i / 4;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke();
+        ctx.fillText(String(100 - i * 25), 3, y + 3);
+      }
+      const pv = [0,0,0,0,5,18,38,57,74,89,96,92,84,72,56,35,15,2,0,0,0,0,0,0];
+      const load = [34,31,29,27,28,33,46,60,65,58,54,57,61,65,63,70,82,92,88,80,73,62,50,40];
+      [[pv, '#26845a'], [load, '#e8ad41']].forEach(([data, color]) => {
+        ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        data.forEach((value, i) => {
+          const x = pad.left + chartW * i / (data.length - 1);
+          const y = pad.top + chartH * (1 - value / 100);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      for (let i = 0; i < 6; i++) {
+        const x = pad.left + chartW * i / 5;
+        ctx.fillStyle = '#718078';
+        ctx.fillText(String(i * 4).padStart(2, '0') + ':00', x - 12, height - 5);
+      }
+    }
+
+    function update() {
+      const weekly = $('period').value === 'week';
+      const scale = weekly ? 7 : 1;
+      $('pv').textContent = fmt(random(395, 465) * scale);
+      $('load').textContent = fmt(random(570, 655) * scale);
+      $('solar').textContent = fmt(random(49, 58));
+      $('self').textContent = fmt(random(72, 83));
+      const irradiance = Math.round(random(550, 820));
+      $('irr').textContent = irradiance + ' W/m²';
+      $('irr-bar').style.setProperty('--fill', Math.min(100, Math.round(irradiance / 10)) + '%');
+      $('voltage').textContent = fmt(random(226, 233)) + ' V';
+      $('current').textContent = fmt(random(15, 21)) + ' A';
+      $('power').textContent = fmt(random(3.5, 5.2), 2) + ' kW';
+      $('temp').textContent = fmt(random(41, 51)) + ' °C';
+      $('chart-period').textContent = weekly ? 'Pola harian · kW' : 'Hari ini · kW';
+      $('updated').textContent = 'Data simulasi · diperbarui ' + new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+      drawChart();
+    }
+
+    $('refresh').addEventListener('click', update);
+    $('area').addEventListener('change', update);
+    $('period').addEventListener('change', update);
+    window.addEventListener('resize', drawChart);
+    if ('ResizeObserver' in window) new ResizeObserver(drawChart).observe($('powerChart'));
+    update();
+  </script>
+</body>
+</html>
